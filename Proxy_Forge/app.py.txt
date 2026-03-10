@@ -1,0 +1,118 @@
+import streamlit as st
+import os
+from groq import Groq
+from dotenv import load_dotenv
+
+# Load environment variables for API Key 
+load_dotenv()
+
+# Page configuration for a professional dashboard look [cite: 30]
+st.set_page_config(page_title="MarketAI Suite", page_icon="🚀", layout="wide")
+
+# --- Initialize Groq Client ---
+# Users can provide their key in a .env file or via the sidebar [cite: 18, 30]
+api_key = os.getenv("GROQ_API_KEY") or st.sidebar.text_input("Enter Groq API Key", type="password")
+
+if not api_key:
+    st.error("Please provide a Groq API Key to proceed.")
+    st.stop()
+
+client = Groq(api_key=api_key)
+MODEL = "llama-3.3-70b-versatile" # Optimized for speed and quality [cite: 1, 35]
+
+# --- Helper Function for AI Calls ---
+def call_groq(prompt):
+    try:
+        completion = client.chat.completions.create(
+            model=MODEL,
+            messages=[{"role": "user", "content": prompt}],
+            temperature=0.7,
+        )
+        return completion.choices[0].message.content
+    except Exception as e:
+        return f"API Error: {str(e)}"
+
+# --- UI Components ---
+st.title("MarketAI Suite")
+st.markdown("### AI-Powered Sales & Marketing Platform [cite: 1]")
+
+# Sidebar Navigation [cite: 30]
+tabs = ["Dashboard", "Marketing Campaign", "Sales Pitch", "Lead Scoring"]
+choice = st.sidebar.radio("Navigate Features", tabs)
+
+# 1. Dashboard View [cite: 30]
+if choice == "Dashboard":
+    st.subheader("Welcome to MarketAI Suite")
+    st.write("Transforming sales and marketing operations into an intelligent, data-driven experience[cite: 5].")
+    
+    col1, col2, col3 = st.columns(3)
+    with col1:
+        st.info("**Campaign Generator**\n\nGenerate targeted content and ad copy[cite: 7].")
+    with col2:
+        st.success("**Pitch Creator**\n\nCraft compelling 30-second elevator pitches[cite: 9].")
+    with col3:
+        st.warning("**Lead Scoring**\n\nQuantify lead quality and conversion probability[cite: 11].")
+
+# 2. Marketing Campaign Generator [cite: 25, 31]
+elif choice == "Marketing Campaign":
+    st.header("Campaign Generator")
+    with st.form("campaign_form"):
+        product = st.text_input("Product/Service Name", placeholder="e.g., AI-powered email marketing platform")
+        audience = st.text_area("Target Audience", placeholder="e.g., Marketing managers, mid-size e-commerce companies")
+        platform = st.selectbox("Platform", ["LinkedIn", "Instagram", "Facebook", "Twitter/X", "Email"])
+        submit = st.form_submit_button("Generate Campaign")
+
+    if submit:
+        with st.spinner("Analyzing market data..."):
+            prompt = f"""Generate a detailed marketing campaign for:
+            Product: {product}
+            Target Audience: {audience}
+            Platform: {platform}
+            Include: Campaign objectives, 5 content ideas, 3 ad copy variations, and CTAs[cite: 7, 25]."""
+            result = call_groq(prompt)
+            st.markdown("### Generated Strategy")
+            st.write(result)
+
+# 3. Sales Pitch Generator [cite: 26, 31]
+elif choice == "Sales Pitch":
+    st.header("Intelligent Sales Pitch")
+    with st.form("pitch_form"):
+        product = st.text_input("Product/Solution")
+        customer = st.text_area("Customer Persona", placeholder="e.g., Operations Director at a Fortune 500 retail company")
+        industry = st.text_input("Industry")
+        submit = st.form_submit_button("Create Pitch")
+
+    if submit:
+        with st.spinner("Crafting your pitch..."):
+            prompt = f"""Create a compelling AI sales pitch.
+            Product: {product}
+            Customer Persona: {customer}
+            Industry: {industry}
+            Include: 30-second pitch, Value proposition, Key differentiators, and CTA[cite: 9, 26]."""
+            result = call_groq(prompt)
+            st.markdown("### Your Sales Pitch")
+            st.write(result)
+
+# 4. Lead Scoring & Qualification [cite: 28, 31]
+elif choice == "Lead Scoring":
+    st.header("Predictive Lead Scoring")
+    with st.form("lead_form"):
+        name = st.text_input("Lead Name")
+        budget = st.text_input("Budget Information", placeholder="e.g., $50,000 annual budget")
+        need = st.text_area("Business Need", placeholder="What problem are they solving?")
+        urgency = st.select_slider("Urgency Level", options=["Low", "Medium", "High", "Immediate"])
+        submit = st.form_submit_button("Score Lead")
+
+    if submit:
+        with st.spinner("Calculating lead quality..."):
+            prompt = f"""Score this lead (0-100) based on Budget, Need, and Urgency.
+            Lead Name: {name}
+            Budget: {budget}
+            Need: {need}
+            Urgency: {urgency}
+            Include: Numeric score, detailed reasoning, and probability of conversion (%)[cite: 11, 28]."""
+            result = call_groq(prompt)
+            
+            # Display score visualization 
+            st.markdown("### Lead Assessment")
+            st.write(result)
